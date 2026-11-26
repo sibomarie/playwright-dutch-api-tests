@@ -1,0 +1,23 @@
+{
+  "name": "playwright-dutch-api-tests",
+  "version": "1.0.0",
+  "description": "API and UI test automation with Playwright + TypeScript against Dutch public APIs (KVK, RDW, PDOK, CBS)",
+  "main": "index.js",
+  "scripts": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sibomarie/playwright-dutch-api-tests.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/sibomarie/playwright-dutch-api-tests/issues"
+  },
+  "homepage": "https://github.com/sibomarie/playwright-dutch-api-tests#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11"
+  }
+}
