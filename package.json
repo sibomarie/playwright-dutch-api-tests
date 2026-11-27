@@ -18,6 +18,7 @@
   "homepage": "https://github.com/sibomarie/playwright-dutch-api-tests#readme",
   "devDependencies": {
     "@playwright/test": "^1.65.1",
-    "@types/node": "^26.6.11"
+    "@types/node": "^26.6.11",
+    "prettier": "^3.10.1"
   }
 }
