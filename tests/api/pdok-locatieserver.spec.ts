@@ -1,13 +1,13 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, request } from '@playwright/test';
 
 //URL
 const PDOK_URL = 'https://api.pdok.nl/bzk/locatieserver/search/v3_1/free';
+const PDOK_SUGGEST_URL = 'https://api.pdok.nl/bzk/locatieserver/search/v3_1/suggest';
 
 test('search for an address returns at least one result', async ({ request }) => {
   const response = await request.get(PDOK_URL, {
     params: { q: 'Damrak 1 Amsterdam', rows: 5 },
   });
-  //console.log(await response.text());
   expect(response.status()).toBe(200);
 
   const body = await response.json();
@@ -62,33 +62,74 @@ test('search with row: 3 returns maximal 3 items', async({request}) => {
 
 });
 
-
 test('search for postcode returns correct one', async({request}) => {
     const response = await request.get(PDOK_URL, {
         params: {q:'5632DR'},
 
     });
-    expect(response.ok()).toBeTruthy;
+    expect(response.ok()).toBeTruthy();
     const body = await response.json();
     expect(body.response.docs[0].weergavenaam).toContain('5632DR');
  
     });
-test ('rows above the maximum of 50 returns at most 50 results', async({request}) => {
+
+test ('rows above the maximum of 100 is rejected or capped', async({request}) => {
         const response = await request.get(PDOK_URL, {
-            params:{q:  'Eindhoven', rows:100},
+            params:{q:  'Eindhoven', rows:101},
         });
-
-        console.log(response.status());
-        expect(response.ok()).toBeTruthy();
-
-        const body = await response.json();
-        expect(body.response.docs.length).toBeLessThanOrEqual(100);
+        expect(response.status()).toBe(400);
 
     });
     
-
-test ('search without q returns 200', async({request}) => {
-        const response = await request.get(PDOK_URL, );
-        console.log(response.status());
+// According to doc this is bad request
+test('search without q returns 200 (q is optional)', async({request}) => {
+        const response = await request.get(PDOK_URL);
         expect(response.status()).toBe(200);
     });
+
+test('q of exact 400 character is accepted', async({request}) =>{
+  const response =await request.get(PDOK_URL, {
+    params: {q:'a'.repeat(400)}
+  });
+  expect(response.status()).toBe(200);
+
+});
+
+test('q longer than 400 character is rejected', async({request}) =>{
+  const response= await request.get( PDOK_URL, {
+    params: {q: 'a'.repeat(401)}
+  });
+  expect(response.status()).toBe(400);
+
+});
+
+test('suggest without q return 400', async({request})=> {
+  const response = await request.get(PDOK_SUGGEST_URL)
+  expect(response.status()).toBe(400);
+  
+});
+
+test('suggest with empty q return 400', async({request})=> {
+  const response = await request.get(PDOK_SUGGEST_URL, {
+    params:{q:''},
+  })
+  expect(response.status()).toBe(400);
+  
+});
+
+test('suggest with q with 1 character return 200', async({request})=> {
+  const response = await request.get(PDOK_SUGGEST_URL, {
+    params:{q:'U'},
+  })
+  expect(response.status()).toBe(200);
+  
+});
+
+test('suggest with a partial word return 200', async({request})=> {
+  const response = await request.get(PDOK_SUGGEST_URL, {
+    params:{q:'Utre'},
+  })
+  expect(response.status()).toBe(200);
+  
+});
+
