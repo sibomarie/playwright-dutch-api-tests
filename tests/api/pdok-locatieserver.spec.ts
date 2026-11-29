@@ -1,4 +1,4 @@
-import { test, expect, request } from '@playwright/test';
+import { test, expect} from '@playwright/test';
 
 //URL
 const PDOK_URL = 'https://api.pdok.nl/bzk/locatieserver/search/v3_1/free';
@@ -73,7 +73,7 @@ test('search for postcode returns correct one', async({request}) => {
  
     });
 
-test ('rows above the maximum of 100 is rejected or capped', async({request}) => {
+test ('rows above the maximum of 100 return Bad request', async({request}) => {
         const response = await request.get(PDOK_URL, {
             params:{q:  'Eindhoven', rows:101},
         });
@@ -81,7 +81,7 @@ test ('rows above the maximum of 100 is rejected or capped', async({request}) =>
 
     });
     
-// According to doc this is bad request
+// q is optional for /free (official docs). Wiki §5.2 says otherwise: see finding 3.
 test('search without q returns 200 (q is optional)', async({request}) => {
         const response = await request.get(PDOK_URL);
         expect(response.status()).toBe(200);
@@ -103,33 +103,36 @@ test('q longer than 400 character is rejected', async({request}) =>{
 
 });
 
-test('suggest without q return 400', async({request})=> {
+test('suggest without q returns 400', async({request})=> {
   const response = await request.get(PDOK_SUGGEST_URL)
   expect(response.status()).toBe(400);
   
 });
 
-test('suggest with empty q return 400', async({request})=> {
+test('suggest with empty q returns 400', async({request})=> {
   const response = await request.get(PDOK_SUGGEST_URL, {
     params:{q:''},
-  })
+  });
   expect(response.status()).toBe(400);
   
 });
 
-test('suggest with q with 1 character return 200', async({request})=> {
+test('suggest with q with 1 character returns 200', async({request})=> {
   const response = await request.get(PDOK_SUGGEST_URL, {
     params:{q:'U'},
-  })
+  });
   expect(response.status()).toBe(200);
   
 });
 
-test('suggest with a partial word return 200', async({request})=> {
+test('suggest with a partial word returns 200', async({request})=> {
   const response = await request.get(PDOK_SUGGEST_URL, {
     params:{q:'Utre'},
-  })
+  });
   expect(response.status()).toBe(200);
+  const body = await response.json();
+  expect(body.response.docs.length).toBeGreaterThan(0);
+  expect(body.response.docs[0].weergavenaam).toContain('Utrecht');
   
 });
 
