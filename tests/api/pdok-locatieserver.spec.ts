@@ -50,7 +50,7 @@ test('search with nonsense returns zero results', async ({ request }) => {
   expect(body.response.docs).toHaveLength(0);
 });
 
-test('search with row: 3 returns maximal 3 items', async({request}) => {
+test('search with row: 3 returns maximal 3 at most 3 results', async({request}) => {
     const response  =  await request.get(PDOK_URL,{
        params: {q: 'Damrak 1 Amsterdam', rows:3},
  
@@ -73,11 +73,11 @@ test('search for postcode returns correct one', async({request}) => {
  
     });
 
-test ('rows above the maximum of 100 return Bad request', async({request}) => {
-        const response = await request.get(PDOK_URL, {
-            params:{q:  'Eindhoven', rows:101},
-        });
-        expect(response.status()).toBe(400);
+test ('rows above the maximum of 100 returns 400 Bad request', async({request}) => {
+      const response = await request.get(PDOK_URL, {
+        params:{q:  'Eindhoven', rows:101},
+      });
+          expect(response.status()).toBe(400);
 
     });
     
@@ -87,13 +87,13 @@ test('search without q returns 200 (q is optional)', async({request}) => {
         expect(response.status()).toBe(200);
     });
 
-test('q of exact 400 character is accepted', async({request}) =>{
-  const response =await request.get(PDOK_URL, {
-    params: {q:'a'.repeat(400)}
-  });
-  expect(response.status()).toBe(200);
+test('q of exact 400 characters is accepted', async({request}) =>{
+    const response =await request.get(PDOK_URL, {
+        params: {q:'a'.repeat(400)}
+     });
+    expect(response.status()).toBe(200);
 
-});
+    });
 
 test('q longer than 400 character is rejected', async({request}) =>{
   const response= await request.get( PDOK_URL, {
@@ -104,7 +104,7 @@ test('q longer than 400 character is rejected', async({request}) =>{
 });
 
 test('suggest without q returns 400', async({request})=> {
-  const response = await request.get(PDOK_SUGGEST_URL)
+  const response = await request.get(PDOK_SUGGEST_URL);
   expect(response.status()).toBe(400);
   
 });
@@ -125,7 +125,7 @@ test('suggest with q with 1 character returns 200', async({request})=> {
   
 });
 
-test('suggest with a partial word returns 200', async({request})=> {
+test('suggest with a partial word returns matching result', async({request})=> {
   const response = await request.get(PDOK_SUGGEST_URL, {
     params:{q:'Utre'},
   });
