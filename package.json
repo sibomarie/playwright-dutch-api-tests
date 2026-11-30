@@ -3,14 +3,24 @@
   "version": "1.0.0",
   "description": "API and UI test automation with Playwright + TypeScript against Dutch public APIs (KVK, RDW, PDOK, CBS)",
   "main": "index.js",
-  "scripts": {},
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:api": "playwright test tests/api --project=chromium"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/sibomarie/playwright-dutch-api-tests.git"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": [
+    "playwright",
+    "typescript",
+    "api-testing",
+    "test-automation",
+    "netherlands"
+  ],
+  "author": "Marie Sibomana",
+  "license": "MIT",
   "type": "commonjs",
   "bugs": {
     "url": "https://github.com/sibomarie/playwright-dutch-api-tests/issues"
