@@ -1,36 +1,24 @@
 import { test, expect, APIRequestContext } from '@playwright/test';
 
-const NEW_BOOKING = {
-    firstname: 'Marie',
-    lastname: 'Tester',
-    totalprice: 150,
-    depositpaid: true,
-    bookingdates: {checkin: '2027-01-10', checkout: '2027-01-15'}
-}
-
-async function getToken(request: APIRequestContext): Promise<string> {
-    const response = await request.post(`${BASE_URL}/auth`, {
-        data: { username: 'admin', password: 'password123'},
-    });
-    expect(response.ok()).toBeTruthy();
-    const body = await response.json();
-    return body.token;
-    
-}
-
-async function createBooking(request: APIRequestContext): Promise<number> {
-    const response = await request.post(`${BASE_URL}/booking`,{
-        data: NEW_BOOKING,
-        headers: { Accept: 'application/json'},
-    });
-    expect(response.ok()).toBeTruthy();
-    const body = await response.json();
-    return body.bookingid;
-    
-}
-
 // 1. Store the address of the API in one place
 const BASE_URL = 'https://restful-booker.herokuapp.com';
+const NEW_BOOKING = {
+  firstname: 'Marie',
+  lastname: 'Tester',
+  totalprice: 150,
+  depositpaid: true,
+  bookingdates: { checkin: '2027-01-10', checkout: '2027-01-15' },
+};
+
+async function createBooking(request: APIRequestContext): Promise<number> {
+  const response = await request.post(`${BASE_URL}/booking`, {
+    data: NEW_BOOKING,
+    headers: { Accept: 'application/json' },
+  });
+  expect(response.ok()).toBeTruthy();
+  const body = await response.json();
+  return body.bookingid;
+}
 
 // 2. First test
 test('health check: /ping responds', async ({ request }) => {
@@ -54,20 +42,15 @@ test('GET /booking returns a list of booking ids', async ({ request }) => {
 test('GET /booking/:id returns booking details', async ({ request }) => {
   //Arrange
   const bookingId = await createBooking(request);
-  
+
   //Act
   const response = await request.get(`${BASE_URL}/booking/${bookingId}`, {
-    headers: {Accept : 'application/json'}
+    headers: { Accept: 'application/json' },
   });
 
   //Assert
   expect(response.ok()).toBeTruthy();
-  const body = await response.json();
-  expect(body).toMatchObject({
-    firstname: expect.any(String),
-    lastname: expect.any(String),
-    totalprice: expect.any(Number),
-  });
+  expect(await response.json()).toEqual(NEW_BOOKING);
 });
 
 // 5. Fourth test
