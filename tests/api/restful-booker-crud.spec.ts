@@ -40,7 +40,7 @@ test('POST /auth with valid credentials returns a token', async ({ request }) =>
   expect(body.token.length).toBeGreaterThan(0);
 });
 
-test.fail('POST/auth with invalid credentials return 401', async ({ request }) => {
+test.fail('POST/auth with invalid credentials returns 401', async ({ request }) => {
   const response = await request.post(`${BASE_URL}/auth`, {
     data: { username: 'wrongusername', password: 'password123' },
   });
@@ -74,7 +74,7 @@ test('GET /booking/:id returns the booking that was created', async ({ request }
   expect(await response.json()).toEqual(NEW_BOOKING);
 });
 
-test('PUT /booking/:id with a token updates the whole boking', async ({ request }) => {
+test('PUT /booking/:id with a token updates the whole booking', async ({ request }) => {
   const token = await getToken(request);
   const bookingId = await createBooking(request);
 
@@ -86,7 +86,7 @@ test('PUT /booking/:id with a token updates the whole boking', async ({ request 
   };
   const response = await request.put(`${BASE_URL}/booking/${bookingId}`, {
     data: update,
-    headers: { Accept: 'application/json', cookie: `token=${token}` },
+    headers: { Accept: 'application/json', Cookie: `token=${token}` },
   });
 
   expect(response.ok()).toBeTruthy();
@@ -99,7 +99,7 @@ test('PATCH /booking/:id changes only the fields that were sent', async ({ reque
 
   const response = await request.patch(`${BASE_URL}/booking/${bookingId}`, {
     data: { additionalneeds: 'Late checkout' },
-    headers: { Accept: 'application/json', cookie: `token = ${token}` },
+    headers: { Accept: 'application/json', Cookie: `token=${token}` },
   });
 
   expect(response.ok()).toBeTruthy();
@@ -122,6 +122,7 @@ test('DELETE /booking/:id removes the booking', async ({ request }) => {
   const getResponse = await request.get(`${BASE_URL}/booking/${bookingId}`);
   expect(getResponse.status()).toBe(404);
 });
+
 // Known issue: DELETE returns 201 Created instead of 200 or 204 (see bugs-found.md)
 test.fail('DELETE /booking/:id returns 200 or 204', async ({ request }) => {
   const token = await getToken(request);
@@ -152,6 +153,7 @@ test('booking lifecycle: create, read, update, delete', async ({ request }) => {
       data: { firstname: 'Updated' },
       headers: { Accept: 'application/json', Cookie: `token=${token}` },
     });
+    expect(response.ok()).toBeTruthy();
     expect((await response.json()).firstname).toBe('Updated');
   });
 
