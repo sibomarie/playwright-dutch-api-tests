@@ -135,7 +135,7 @@ test.fail('DELETE /booking/:id returns 200 or 204', async ({ request }) => {
   expect([200, 204]).toContain(deleteResponse.status());
 });
 
-//E2 PUT without token returns 403 
+//E2 PUT without token returns 403
 test.fail('PUT/booking/:id without token returns 401', async ({ request }) => {
   const bookingId = await createBooking(request);
 
@@ -178,77 +178,65 @@ test.fail('DELETE /booking/:id without token returns 401', async ({ request }) =
 });
 
 //E5 DELETE a booking that does not exist returns 405
-test.fail(
-  'DELETE a booking that does not exist returns 404',
-  async ({ request }) => {
-    const bookingId = 999999999999;
-    const token = await getToken(request);
+test.fail('DELETE a booking that does not exist returns 404', async ({ request }) => {
+  const bookingId = 999999999999;
+  const token = await getToken(request);
 
-    const response = await request.delete(`${BASE_URL}/booking/${bookingId}`, {
-      headers: { Accept: 'application/json', Cookie: `token=${token}` },
-    });
+  const response = await request.delete(`${BASE_URL}/booking/${bookingId}`, {
+    headers: { Accept: 'application/json', Cookie: `token=${token}` },
+  });
 
-    expect(response.status()).toEqual(404);
-  },
-);
+  expect(response.status()).toEqual(404);
+});
 
-//E6 POST /booking returns 500 Internal Server Error instead of 400 
-test.fail(
-  'POST /booking without lastname returns 400',
-  async ({ request }) => {
-    const MISSING_FIELD_BOOKING = {
-      firstname: 'Marie',
-      totalprice: 200,
-      depositpaid: false,
-      bookingdates: { checkin: '2027-01-10', checkout: '2027-01-15' },
-    };
-    const response = await request.post(`${BASE_URL}/booking`, {
-      data: MISSING_FIELD_BOOKING,
-      headers: { Accept: 'application/json' },
-    });
-    expect(response.status()).toEqual(400);
-  },
-);
+//E6 POST /booking returns 500 Internal Server Error instead of 400
+test.fail('POST /booking without lastname returns 400', async ({ request }) => {
+  const MISSING_FIELD_BOOKING = {
+    firstname: 'Marie',
+    totalprice: 200,
+    depositpaid: false,
+    bookingdates: { checkin: '2027-01-10', checkout: '2027-01-15' },
+  };
+  const response = await request.post(`${BASE_URL}/booking`, {
+    data: MISSING_FIELD_BOOKING,
+    headers: { Accept: 'application/json' },
+  });
+  expect(response.status()).toEqual(400);
+});
 
 //E7 POST /booking with totalprice: -50 returns 200
-test.fail(
-  'POST /booking with totalprice: -50 returns 400 or 422',
-  async ({ request }) => {
-    const WRONG_Value_BOOKING = {
-      firstname: 'Marie',
-      lastname: 'Tester',
-      totalprice: -50,
-      depositpaid: true,
-      bookingdates: { checkin: '2027-01-10', checkout: '2027-01-15' },
-    };
+test.fail('POST /booking with totalprice: -50 returns 400 or 422', async ({ request }) => {
+  const WRONG_Value_BOOKING = {
+    firstname: 'Marie',
+    lastname: 'Tester',
+    totalprice: -50,
+    depositpaid: true,
+    bookingdates: { checkin: '2027-01-10', checkout: '2027-01-15' },
+  };
 
-    const response = await request.post(`${BASE_URL}/booking`, {
-      data: WRONG_Value_BOOKING,
-      headers: { Accept: 'application/json' },
-    });
-    expect([400, 422]).toContain(response.status());
-  },
-);
+  const response = await request.post(`${BASE_URL}/booking`, {
+    data: WRONG_Value_BOOKING,
+    headers: { Accept: 'application/json' },
+  });
+  expect([400, 422]).toContain(response.status());
+});
 
 //E8 POST /booking with checkout before checkin returns 200',
-test.fail(
-  'POST /booking with checkout before checkin returns 400 or 422',
-  async ({ request }) => {
-    const WRONG_DATE_BOOKING = {
-      firstname: 'Marie',
-      lastname: 'Tester',
-      totalprice: 100,
-      depositpaid: false,
-      bookingdates: { checkin: '2027-01-20', checkout: '2027-01-15' },
-    };
+test.fail('POST /booking with checkout before checkin returns 400 or 422', async ({ request }) => {
+  const WRONG_DATE_BOOKING = {
+    firstname: 'Marie',
+    lastname: 'Tester',
+    totalprice: 100,
+    depositpaid: false,
+    bookingdates: { checkin: '2027-01-20', checkout: '2027-01-15' },
+  };
 
-    const response = await request.post(`${BASE_URL}/booking`, {
-      data: WRONG_DATE_BOOKING,
-      headers: { Accept: 'application/json' },
-    });
-    expect([400, 422]).toContain(response.status());
-  },
-);
+  const response = await request.post(`${BASE_URL}/booking`, {
+    data: WRONG_DATE_BOOKING,
+    headers: { Accept: 'application/json' },
+  });
+  expect([400, 422]).toContain(response.status());
+});
 
 //E9 POST /booking with totalprice: 'abc' (text instead of a number) returns 200
 test.fail(
@@ -271,29 +259,24 @@ test.fail(
 );
 //E10 POST /booking with an empty body {} returns 500
 test.fail('POST /booking with an empty body {} returns 400', async ({ request }) => {
-  const response = await request.post(`${BASE_URL}/booking`, {});
+  const response = await request.post(`${BASE_URL}/booking`, { data: {} });
   expect(response.status()).toEqual(400);
 });
 
 //E11 GET /booking/abc (text instead of an id) returns 404
-test(
-  'GET /booking/abc (text instead of an id)	returns 400',
-  async ({ request }) => {
-    const response = await request.get(`${BASE_URL}/booking/akl`,
-      { data: {} });
-    expect(response.status()).toEqual(404);
-  },
-);
+test('GET /booking/abc (text instead of an id)	returns 404', async ({ request }) => {
+  const response = await request.get(`${BASE_URL}/booking/akl`);
+  expect(response.status()).toEqual(404);
+});
 
 //Known issue: Accept header is case-sensitive (RFC 9110: media types are case-insensitive)
-test.fail('GET /booking/:id accepts the Accept header in any letter case', async({request})=>{
+test.fail('GET /booking/:id accepts the Accept header in any letter case', async ({ request }) => {
   const bookingId = await createBooking(request);
-  const response = await request.get(`${BASE_URL}/booking/${bookingId}`,{
-    headers: {Accept:'Application/json'},
-  })
+  const response = await request.get(`${BASE_URL}/booking/${bookingId}`, {
+    headers: { Accept: 'Application/json' },
+  });
   expect(response.status()).toEqual(200);
-
-})
+});
 
 test('booking lifecycle: create, read, update, delete', async ({ request }) => {
   const token = await getToken(request);
