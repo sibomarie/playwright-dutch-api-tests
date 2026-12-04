@@ -1,4 +1,4 @@
-import { APIRequest, APIRequestContext, expect, request, test } from '@playwright/test';
+import { APIRequestContext, expect, test } from '@playwright/test';
 
 const BASE_URL = 'https://restful-booker.herokuapp.com';
 const NEW_BOOKING = {
@@ -40,7 +40,8 @@ test('POST /auth with valid credentials returns a token', async ({ request }) =>
   expect(body.token.length).toBeGreaterThan(0);
 });
 
-test.fail('POST/auth with invalid credentials returns 401', async ({ request }) => {
+// E1
+test.fail('POST /auth with invalid credentials returns 401', async ({ request }) => {
   const response = await request.post(`${BASE_URL}/auth`, {
     data: { username: 'wrongusername', password: 'password123' },
   });
@@ -133,6 +134,155 @@ test.fail('DELETE /booking/:id returns 200 or 204', async ({ request }) => {
   });
   expect([200, 204]).toContain(deleteResponse.status());
 });
+
+//E2 PUT without token returns 403 instead of 401
+test.fail('PUT/booking/:id without token returns 401', async ({ request }) => {
+  const bookingId = createBooking(request);
+
+  const update = {
+    ...NEW_BOOKING,
+    firstname: 'Marie-Jeanne',
+  };
+
+  const response = await request.put(`${BASE_URL}/booking/${bookingId}`, {
+    data: update,
+    headers: { Accept: 'application/json' },
+  });
+  expect(response.status()).toEqual(401);
+});
+
+//E3 PUT with a fake token returns 403 instead of 401
+test.fail('PUT /booking/:id with a fake token returns 401', async ({ request }) => {
+  const bookingId = await createBooking(request);
+  const token = 'abcd1234';
+  const update = {
+    ...NEW_BOOKING,
+    firstname: 'Marie-Jeanine',
+  };
+
+  const response = await request.put(`${BASE_URL}/booking/${bookingId}`, {
+    data: update,
+    headers: { Accept: 'Application/json', Cookie: `token=${token}` },
+  });
+  expect(response.status()).toEqual(401);
+});
+
+//E4 DELETE without a token returns 403 instead of 401
+test.fail('DELETE /booking/:id without token returns 401', async ({ request }) => {
+  const bookingId = await createBooking(request);
+
+  const response = await request.delete(`${BASE_URL}/booking/${bookingId}`, {
+    headers: { Accept: 'Application/json' },
+  });
+  expect(response.status()).toEqual(401);
+});
+
+//E5 DELETE a booking that does not exist returns 405 instead of 404
+test.fail(
+  'DELETE a booking that does not exist returns 405 instead of 404',
+  async ({ request }) => {
+    const bookingId = 999999999999;
+    const token = await getToken(request);
+
+    const response = await request.delete(`${BASE_URL}/booking/${bookingId}`, {
+      headers: { Accept: 'Applicatie/json', Cookie: `token=${token}` },
+    });
+
+    expect(response.status()).toEqual(404);
+  },
+);
+
+//E6 POST /booking with a missing field (no lastname (Optional)) returns 500 instead of 400
+test.fail(
+  'POST /booking with a missing field (no lastname) returns xxx instead of 400',
+  async ({ request }) => {
+    const MISSING_FIELD_BOOKING = {
+      firstname: 'Marie',
+      totalprice: 200,
+      depositpaid: false,
+      bookingdates: { checkin: '2027-01-10', checkout: '2027-01-15' },
+    };
+    const response = await request.post(`${BASE_URL}/booking`, {
+      data: MISSING_FIELD_BOOKING,
+      headers: { Accept: 'Application/json' },
+    });
+    expect(response.status()).toEqual(400);
+  },
+);
+
+//E7 POST /booking with totalprice: -50
+test.fail(
+  'POST /booking with totalprice: -50 returns 418 instead of 400 or 422',
+  async ({ request }) => {
+    const WRONG_Value_BOOKING = {
+      firstname: 'Marie',
+      lastname: 'Tester',
+      totalprice: -50,
+      depositpaid: true,
+      bookingdates: { checkin: '2027-01-10', checkout: '2027-01-15' },
+    };
+
+    const response = await request.post(`${BASE_URL}/booking`, {
+      data: WRONG_Value_BOOKING,
+      headers: { Accept: 'Application/json' },
+    });
+    expect([400, 422]).toContain(response.status());
+  },
+);
+
+//E8 POST /booking with checkout before checkin
+test.fail(
+  'POST /booking with checkout before checkin returns 200 instead of 400 or 422',
+  async ({ request }) => {
+    const WRONG_DATE_BOOKING = {
+      firstname: 'Marie',
+      lastname: 'Tester',
+      totalprice: 100,
+      depositpaid: false,
+      bookingdates: { checkin: '2027-01-20', checkout: '2027-01-15' },
+    };
+
+    const response = await request.post(`${BASE_URL}/booking`, {
+      data: WRONG_DATE_BOOKING,
+      headers: { Accept: 'application/json' },
+    });
+    expect([400, 422]).toContain(response.status());
+  },
+);
+
+//E9 POST /booking with totalprice: 'abc' (text instead of a number)
+test.fail(
+  'POST /booking with totalprice: abc returns 418 instead of 400',
+  async ({ request }) => {
+    const WRONG_TYPE_BOOKING = {
+      firstname: 'Larissa',
+      lastname: 'Kare',
+      totalprice: 'abcd',
+      depositpaid: false,
+      bookingdates: { checkin: '2027-01-10', checkout: '2027-01-15' },
+    };
+
+    const response = await request.post(`${BASE_URL}/booking`, {
+      data: WRONG_TYPE_BOOKING,
+      headers: { Accept: 'Application/json' },
+    });
+    expect(response.status()).toEqual(400);
+  },
+);
+//E10 POST /booking with an empty body {}
+test.fail('POST /booking with an empty body {} returns 500 instead of 400', async ({ request }) => {
+  const response = await request.post(`${BASE_URL}/booking`, {});
+  expect(response.status()).toEqual(400);
+});
+
+//E11 GET /booking/abc (text instead of an id)
+test.fail(
+  'GET /booking/abc (text instead of an id)	returns 404 instead of 400',
+  async ({ request }) => {
+    const response = await request.get(`${BASE_URL}/booking/akl`);
+    expect(response.status()).toEqual(400);
+  },
+);
 
 test('booking lifecycle: create, read, update, delete', async ({ request }) => {
   const token = await getToken(request);
