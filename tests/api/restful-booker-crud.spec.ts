@@ -137,7 +137,7 @@ test.fail('DELETE /booking/:id returns 200 or 204', async ({ request }) => {
 
 //E2 PUT without token returns 403 instead of 401
 test.fail('PUT/booking/:id without token returns 401', async ({ request }) => {
-  const bookingId = createBooking(request);
+  const bookingId = await createBooking(request);
 
   const update = {
     ...NEW_BOOKING,
@@ -162,7 +162,7 @@ test.fail('PUT /booking/:id with a fake token returns 401', async ({ request }) 
 
   const response = await request.put(`${BASE_URL}/booking/${bookingId}`, {
     data: update,
-    headers: { Accept: 'Application/json', Cookie: `token=${token}` },
+    headers: { Accept: 'application/json', Cookie: `token=${token}` },
   });
   expect(response.status()).toEqual(401);
 });
@@ -172,7 +172,7 @@ test.fail('DELETE /booking/:id without token returns 401', async ({ request }) =
   const bookingId = await createBooking(request);
 
   const response = await request.delete(`${BASE_URL}/booking/${bookingId}`, {
-    headers: { Accept: 'Application/json' },
+    headers: { Accept: 'application/json' },
   });
   expect(response.status()).toEqual(401);
 });
@@ -185,7 +185,7 @@ test.fail(
     const token = await getToken(request);
 
     const response = await request.delete(`${BASE_URL}/booking/${bookingId}`, {
-      headers: { Accept: 'Applicatie/json', Cookie: `token=${token}` },
+      headers: { Accept: 'application/json', Cookie: `token=${token}` },
     });
 
     expect(response.status()).toEqual(404);
@@ -204,7 +204,7 @@ test.fail(
     };
     const response = await request.post(`${BASE_URL}/booking`, {
       data: MISSING_FIELD_BOOKING,
-      headers: { Accept: 'Application/json' },
+      headers: { Accept: 'application/json' },
     });
     expect(response.status()).toEqual(400);
   },
@@ -212,7 +212,7 @@ test.fail(
 
 //E7 POST /booking with totalprice: -50
 test.fail(
-  'POST /booking with totalprice: -50 returns 418 instead of 400 or 422',
+  'POST /booking with totalprice: -50 returns 200 instead of 400 or 422',
   async ({ request }) => {
     const WRONG_Value_BOOKING = {
       firstname: 'Marie',
@@ -224,7 +224,7 @@ test.fail(
 
     const response = await request.post(`${BASE_URL}/booking`, {
       data: WRONG_Value_BOOKING,
-      headers: { Accept: 'Application/json' },
+      headers: { Accept: 'application/json' },
     });
     expect([400, 422]).toContain(response.status());
   },
@@ -252,7 +252,7 @@ test.fail(
 
 //E9 POST /booking with totalprice: 'abc' (text instead of a number)
 test.fail(
-  'POST /booking with totalprice: abc returns 418 instead of 400',
+  'POST /booking with totalprice: abc returns 200 instead of 400',
   async ({ request }) => {
     const WRONG_TYPE_BOOKING = {
       firstname: 'Larissa',
@@ -264,7 +264,7 @@ test.fail(
 
     const response = await request.post(`${BASE_URL}/booking`, {
       data: WRONG_TYPE_BOOKING,
-      headers: { Accept: 'Application/json' },
+      headers: { Accept: 'application/json' },
     });
     expect(response.status()).toEqual(400);
   },
@@ -283,6 +283,16 @@ test.fail(
     expect(response.status()).toEqual(400);
   },
 );
+
+//Known issue: Accept header is case-sensitive (RFC 9110: media types are case-insensitive)
+test.fail('GET /booking/:id accepts the Accept header in any letter case', async({request})=>{
+  const bookingId = await createBooking(request);
+  const response = await request.get(`${BASE_URL}/booking/${bookingId}`,{
+    headers: {Accept:'Application/json'},
+  })
+  expect(response.status()).toEqual(200);
+
+})
 
 test('booking lifecycle: create, read, update, delete', async ({ request }) => {
   const token = await getToken(request);
