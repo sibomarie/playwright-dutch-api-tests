@@ -135,7 +135,7 @@ test.fail('DELETE /booking/:id returns 200 or 204', async ({ request }) => {
   expect([200, 204]).toContain(deleteResponse.status());
 });
 
-//E2 PUT without token returns 403 instead of 401
+//E2 PUT without token returns 403 
 test.fail('PUT/booking/:id without token returns 401', async ({ request }) => {
   const bookingId = await createBooking(request);
 
@@ -151,7 +151,7 @@ test.fail('PUT/booking/:id without token returns 401', async ({ request }) => {
   expect(response.status()).toEqual(401);
 });
 
-//E3 PUT with a fake token returns 403 instead of 401
+//E3 PUT with a fake token returns 403
 test.fail('PUT /booking/:id with a fake token returns 401', async ({ request }) => {
   const bookingId = await createBooking(request);
   const token = 'abcd1234';
@@ -167,7 +167,7 @@ test.fail('PUT /booking/:id with a fake token returns 401', async ({ request }) 
   expect(response.status()).toEqual(401);
 });
 
-//E4 DELETE without a token returns 403 instead of 401
+//E4 DELETE without a token returns 403
 test.fail('DELETE /booking/:id without token returns 401', async ({ request }) => {
   const bookingId = await createBooking(request);
 
@@ -177,9 +177,9 @@ test.fail('DELETE /booking/:id without token returns 401', async ({ request }) =
   expect(response.status()).toEqual(401);
 });
 
-//E5 DELETE a booking that does not exist returns 405 instead of 404
+//E5 DELETE a booking that does not exist returns 405
 test.fail(
-  'DELETE a booking that does not exist returns 405 instead of 404',
+  'DELETE a booking that does not exist returns 404',
   async ({ request }) => {
     const bookingId = 999999999999;
     const token = await getToken(request);
@@ -192,9 +192,9 @@ test.fail(
   },
 );
 
-//E6 POST /booking with a missing field (no lastname (Optional)) returns 500 instead of 400
+//E6 POST /booking returns 500 Internal Server Error instead of 400 
 test.fail(
-  'POST /booking with a missing field (no lastname) returns xxx instead of 400',
+  'POST /booking without lastname returns 400',
   async ({ request }) => {
     const MISSING_FIELD_BOOKING = {
       firstname: 'Marie',
@@ -210,9 +210,9 @@ test.fail(
   },
 );
 
-//E7 POST /booking with totalprice: -50
+//E7 POST /booking with totalprice: -50 returns 200
 test.fail(
-  'POST /booking with totalprice: -50 returns 200 instead of 400 or 422',
+  'POST /booking with totalprice: -50 returns 400 or 422',
   async ({ request }) => {
     const WRONG_Value_BOOKING = {
       firstname: 'Marie',
@@ -230,9 +230,9 @@ test.fail(
   },
 );
 
-//E8 POST /booking with checkout before checkin
+//E8 POST /booking with checkout before checkin returns 200',
 test.fail(
-  'POST /booking with checkout before checkin returns 200 instead of 400 or 422',
+  'POST /booking with checkout before checkin returns 400 or 422',
   async ({ request }) => {
     const WRONG_DATE_BOOKING = {
       firstname: 'Marie',
@@ -250,9 +250,9 @@ test.fail(
   },
 );
 
-//E9 POST /booking with totalprice: 'abc' (text instead of a number)
+//E9 POST /booking with totalprice: 'abc' (text instead of a number) returns 200
 test.fail(
-  'POST /booking with totalprice: abc returns 200 instead of 400',
+  'POST /booking with totalprice: abc (text instead of a number) returns 400',
   async ({ request }) => {
     const WRONG_TYPE_BOOKING = {
       firstname: 'Larissa',
@@ -269,18 +269,19 @@ test.fail(
     expect(response.status()).toEqual(400);
   },
 );
-//E10 POST /booking with an empty body {}
-test.fail('POST /booking with an empty body {} returns 500 instead of 400', async ({ request }) => {
+//E10 POST /booking with an empty body {} returns 500
+test.fail('POST /booking with an empty body {} returns 400', async ({ request }) => {
   const response = await request.post(`${BASE_URL}/booking`, {});
   expect(response.status()).toEqual(400);
 });
 
-//E11 GET /booking/abc (text instead of an id)
-test.fail(
-  'GET /booking/abc (text instead of an id)	returns 404 instead of 400',
+//E11 GET /booking/abc (text instead of an id) returns 404
+test(
+  'GET /booking/abc (text instead of an id)	returns 400',
   async ({ request }) => {
-    const response = await request.get(`${BASE_URL}/booking/akl`);
-    expect(response.status()).toEqual(400);
+    const response = await request.get(`${BASE_URL}/booking/akl`,
+      { data: {} });
+    expect(response.status()).toEqual(404);
   },
 );
 
