@@ -260,6 +260,7 @@ test.fail(
 //E10 POST /booking with an empty body {} returns 500
 test.fail('POST /booking with an empty body {} returns 400', async ({ request }) => {
   const response = await request.post(`${BASE_URL}/booking`, { data: {} });
+  console.log(response.status());
   expect(response.status()).toEqual(400);
 });
 

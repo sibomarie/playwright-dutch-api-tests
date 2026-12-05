@@ -20,11 +20,10 @@ async function createBooking(request: APIRequestContext): Promise<number> {
   return body.bookingid;
 }
 
-// 2. First test
-test('health check: /ping responds', async ({ request }) => {
+// Restful Booker returns 201
+test.fail('GET /ping returns 200', async ({ request }) => {
   const response = await request.get(`${BASE_URL}/ping`);
-  // Restful Booker returns 201 here instead of 200: one of its known quirks
-  expect(response.status()).toBe(201);
+  expect(response.status()).toBe(200);
 });
 
 // 3. Second test
