@@ -136,7 +136,7 @@ test.fail('DELETE /booking/:id returns 200 or 204', async ({ request }) => {
 });
 
 //E2 PUT without token returns 403
-test.fail('PUT/booking/:id without token returns 401', async ({ request }) => {
+test.fail('PUT /booking/:id without token returns 401', async ({ request }) => {
   const bookingId = await createBooking(request);
 
   const update = {
@@ -221,7 +221,7 @@ test.fail('POST /booking with totalprice: -50 returns 400 or 422', async ({ requ
   expect([400, 422]).toContain(response.status());
 });
 
-//E8 POST /booking with checkout before checkin returns 200',
+//E8 POST /booking with checkout before checkin returns 200
 test.fail('POST /booking with checkout before checkin returns 400 or 422', async ({ request }) => {
   const WRONG_DATE_BOOKING = {
     firstname: 'Marie',
@@ -260,12 +260,11 @@ test.fail(
 //E10 POST /booking with an empty body {} returns 500
 test.fail('POST /booking with an empty body {} returns 400', async ({ request }) => {
   const response = await request.post(`${BASE_URL}/booking`, { data: {} });
-  console.log(response.status());
   expect(response.status()).toEqual(400);
 });
 
-//E11 GET /booking/abc (text instead of an id) returns 404
-test('GET /booking/abc (text instead of an id)	returns 404', async ({ request }) => {
+//E11 GET /booking/akl (text instead of an id) returns 404
+test('GET /booking/akl (text instead of an id)	returns 404', async ({ request }) => {
   const response = await request.get(`${BASE_URL}/booking/akl`);
   expect(response.status()).toEqual(404);
 });

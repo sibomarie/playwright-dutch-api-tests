@@ -20,13 +20,13 @@ async function createBooking(request: APIRequestContext): Promise<number> {
   return body.bookingid;
 }
 
-// Restful Booker returns 201
+// GET /ping returns 201
 test.fail('GET /ping returns 200', async ({ request }) => {
   const response = await request.get(`${BASE_URL}/ping`);
   expect(response.status()).toBe(200);
 });
 
-// 3. Second test
+// GET /booking returns a list of booking ids
 test('GET /booking returns a list of booking ids', async ({ request }) => {
   const response = await request.get(`${BASE_URL}/booking`);
   expect(response.ok()).toBeTruthy();
@@ -37,7 +37,7 @@ test('GET /booking returns a list of booking ids', async ({ request }) => {
   expect(body[0]).toHaveProperty('bookingid');
 });
 
-// 4. Third test
+//GET /booking/:id returns booking details
 test('GET /booking/:id returns booking details', async ({ request }) => {
   //Arrange
   const bookingId = await createBooking(request);
@@ -52,7 +52,7 @@ test('GET /booking/:id returns booking details', async ({ request }) => {
   expect(await response.json()).toEqual(NEW_BOOKING);
 });
 
-// 5. Fourth test
+// GET /booking/:id with not existing id returns 404
 test('GET /booking/9999999 returns 404 for a booking that does not exist', async ({ request }) => {
   const response = await request.get(`${BASE_URL}/booking/9999999`);
   expect(response.status()).toBe(404);
