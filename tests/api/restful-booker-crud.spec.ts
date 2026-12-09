@@ -41,6 +41,7 @@ test('POST /auth with valid credentials returns a token', async ({ request }) =>
 });
 
 // E1
+// Known issue: #2
 test.fail('POST /auth with invalid credentials returns 401', async ({ request }) => {
   const response = await request.post(`${BASE_URL}/auth`, {
     data: { username: 'wrongusername', password: 'password123' },
@@ -125,6 +126,7 @@ test('DELETE /booking/:id removes the booking', async ({ request }) => {
 });
 
 // Known issue: DELETE returns 201 Created instead of 200 or 204 (see bugs-found.md)
+// Known issue: #3
 test.fail('DELETE /booking/:id returns 200 or 204', async ({ request }) => {
   const token = await getToken(request);
   const bookingId = await createBooking(request);
@@ -136,6 +138,7 @@ test.fail('DELETE /booking/:id returns 200 or 204', async ({ request }) => {
 });
 
 //E2 PUT without token returns 403
+// Known issue: #4
 test.fail('PUT /booking/:id without token returns 401', async ({ request }) => {
   const bookingId = await createBooking(request);
 
@@ -152,6 +155,7 @@ test.fail('PUT /booking/:id without token returns 401', async ({ request }) => {
 });
 
 //E3 PUT with a fake token returns 403
+// Known issue: #4
 test.fail('PUT /booking/:id with a fake token returns 401', async ({ request }) => {
   const bookingId = await createBooking(request);
   const token = 'abcd1234';
@@ -168,6 +172,7 @@ test.fail('PUT /booking/:id with a fake token returns 401', async ({ request }) 
 });
 
 //E4 DELETE without a token returns 403
+// Known issue: #4
 test.fail('DELETE /booking/:id without token returns 401', async ({ request }) => {
   const bookingId = await createBooking(request);
 
@@ -178,6 +183,7 @@ test.fail('DELETE /booking/:id without token returns 401', async ({ request }) =
 });
 
 //E5 DELETE a booking that does not exist returns 405
+// Known issue: #8
 test.fail('DELETE a booking that does not exist returns 404', async ({ request }) => {
   const bookingId = 999999999999;
   const token = await getToken(request);
@@ -189,7 +195,8 @@ test.fail('DELETE a booking that does not exist returns 404', async ({ request }
   expect(response.status()).toEqual(404);
 });
 
-//E6 POST /booking returns 500 Internal Server Error instead of 400
+//E6 POST /booking with missing required fields returns 500 Internal Server Error instead of 400
+// Known issue: #6
 test.fail('POST /booking without lastname returns 400', async ({ request }) => {
   const MISSING_FIELD_BOOKING = {
     firstname: 'Marie',
@@ -197,6 +204,7 @@ test.fail('POST /booking without lastname returns 400', async ({ request }) => {
     depositpaid: false,
     bookingdates: { checkin: '2027-01-10', checkout: '2027-01-15' },
   };
+  
   const response = await request.post(`${BASE_URL}/booking`, {
     data: MISSING_FIELD_BOOKING,
     headers: { Accept: 'application/json' },
@@ -205,6 +213,7 @@ test.fail('POST /booking without lastname returns 400', async ({ request }) => {
 });
 
 //E7 POST /booking with totalprice: -50 returns 200
+// Known issue: #9
 test.fail('POST /booking with totalprice: -50 returns 400 or 422', async ({ request }) => {
   const WRONG_Value_BOOKING = {
     firstname: 'Marie',
@@ -222,6 +231,7 @@ test.fail('POST /booking with totalprice: -50 returns 400 or 422', async ({ requ
 });
 
 //E8 POST /booking with checkout before checkin returns 200
+// Known issue: #9
 test.fail('POST /booking with checkout before checkin returns 400 or 422', async ({ request }) => {
   const WRONG_DATE_BOOKING = {
     firstname: 'Marie',
@@ -239,6 +249,7 @@ test.fail('POST /booking with checkout before checkin returns 400 or 422', async
 });
 
 //E9 POST /booking with totalprice: 'abc' (text instead of a number) returns 200
+// Known issue: #7
 test.fail(
   'POST /booking with totalprice: abc (text instead of a number) returns 400',
   async ({ request }) => {
@@ -249,7 +260,7 @@ test.fail(
       depositpaid: false,
       bookingdates: { checkin: '2027-01-10', checkout: '2027-01-15' },
     };
-
+    console.log(JSON.stringify({ ...NEW_BOOKING}, null, 2));
     const response = await request.post(`${BASE_URL}/booking`, {
       data: WRONG_TYPE_BOOKING,
       headers: { Accept: 'application/json' },
@@ -258,6 +269,7 @@ test.fail(
   },
 );
 //E10 POST /booking with an empty body {} returns 500
+// Known issue: #6
 test.fail('POST /booking with an empty body {} returns 400', async ({ request }) => {
   const response = await request.post(`${BASE_URL}/booking`, { data: {} });
   expect(response.status()).toEqual(400);
