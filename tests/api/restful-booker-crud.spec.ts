@@ -203,7 +203,7 @@ test.fail('POST /booking without lastname returns 400', async ({ request }) => {
     depositpaid: false,
     bookingdates: { checkin: '2027-01-10', checkout: '2027-01-15' },
   };
-  
+
   const response = await request.post(`${BASE_URL}/booking`, {
     data: MISSING_FIELD_BOOKING,
     headers: { Accept: 'application/json' },
@@ -279,8 +279,7 @@ test('GET /booking/akl (text instead of an id)	returns 404', async ({ request })
   expect(response.status()).toEqual(404);
 });
 
-//Known issue: Accept header is case-sensitive (RFC 9110: media types are case-insensitive)
-// Known issue: #10
+// Known issue: #10 (Accept header is case-sensitive, returns 418).
 test.fail('GET /booking/:id accepts the Accept header in any letter case', async ({ request }) => {
   const bookingId = await createBooking(request);
   const response = await request.get(`${BASE_URL}/booking/${bookingId}`, {
