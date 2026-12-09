@@ -21,9 +21,9 @@ async function createBooking(request: APIRequestContext): Promise<number> {
 }
 
 // GET /ping returns 201
+// Known issue: #1 (returns 201 instead of 200)
 test.fail('GET /ping returns 200', async ({ request }) => {
   const response = await request.get(`${BASE_URL}/ping`);
-  console.log(await response.text())
   expect(response.status()).toBe(200);
 });
 

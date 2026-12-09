@@ -125,8 +125,7 @@ test('DELETE /booking/:id removes the booking', async ({ request }) => {
   expect(getResponse.status()).toBe(404);
 });
 
-// Known issue: DELETE returns 201 Created instead of 200 or 204 (see bugs-found.md)
-// Known issue: #3
+//Known issue: #3 (returns 201 Created)
 test.fail('DELETE /booking/:id returns 200 or 204', async ({ request }) => {
   const token = await getToken(request);
   const bookingId = await createBooking(request);
@@ -260,7 +259,6 @@ test.fail(
       depositpaid: false,
       bookingdates: { checkin: '2027-01-10', checkout: '2027-01-15' },
     };
-    console.log(JSON.stringify({ ...NEW_BOOKING}, null, 2));
     const response = await request.post(`${BASE_URL}/booking`, {
       data: WRONG_TYPE_BOOKING,
       headers: { Accept: 'application/json' },
@@ -282,6 +280,7 @@ test('GET /booking/akl (text instead of an id)	returns 404', async ({ request })
 });
 
 //Known issue: Accept header is case-sensitive (RFC 9110: media types are case-insensitive)
+// Known issue: #10
 test.fail('GET /booking/:id accepts the Accept header in any letter case', async ({ request }) => {
   const bookingId = await createBooking(request);
   const response = await request.get(`${BASE_URL}/booking/${bookingId}`, {
