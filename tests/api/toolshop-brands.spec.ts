@@ -14,8 +14,8 @@ async function getToken(
   request: APIRequestContext,
   user: { email: string; password: string },
 ): Promise<string> {
-  const response = await request.post(`${BASE_URL}/user/login`, { data: user });
-  expect(response.status()).toBeTruthy();
+  const response = await request.post(`${BASE_URL}/users/login`, { data: user });
+  expect(response.status()).toBe(200);
   const body = await response.json();
   return body.access_token;
 }
@@ -35,10 +35,11 @@ async function createBrand(
 
 // Helper 3: delete a brand (cleanup). Needs an admin token.
 async function deleteBrand(request: APIRequestContext, brandId: string): Promise<void> {
-  const token = await request.delete(`${BASE_URL}/brands/${brandId}`);
-  await request.delete(`${BASE_URL}/brands/${brandId}`, {
+  const token = await getToken(request, ADMIN);
+  const response = await request.delete(`${BASE_URL}/brands/${brandId}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
+  expect(response.status()).toBe(204);
 }
 
 test('POST /brands creates a brand and returns 201', async ({ request }) => {
@@ -127,7 +128,7 @@ test('PATCH /brands/:id changes only the name', async ({ request }) => {
   await deleteBrand(request, brandId);
 });
 
-test('PUT /brands/:id with only a name returns 200', async({request}) => {
+test('PUT /brands/:id with only a name returns 200', async ({ request }) => {
   const brand = newBrand();
   const brandId = await createBrand(request, brand);
   const updateBrand = newBrand();
@@ -137,36 +138,65 @@ test('PUT /brands/:id with only a name returns 200', async({request}) => {
     data: { name: updateBrand.name },
   });
   expect(response.status()).toBe(200);
-  
+
   //clean
   await deleteBrand(request, brandId);
-
 });
 
-test('PUT /brands/:id without a body does not change the brand', async({request})=>{
-
+test('PUT /brands/:id without a body does not change the brand', async ({ request }) => {
   const brand = newBrand();
   const brandId = await createBrand(request, brand);
 
   await request.put(`${BASE_URL}/brands/${brandId}`);
-  
+
   const getResponse = await request.get(`${BASE_URL}/brands/${brandId}`);
   const body = await getResponse.json();
   expect(body).toMatchObject({ id: brandId, ...brand });
 
   //clean
   await deleteBrand(request, brandId);
-})
+});
 
-//Known issue PUT /brands/:id without any body returns 200
-test.fail('PUT /brands/:id without any body returns 400/422', async({request}) => {
+//Known issue: #12 PUT /brands/:id without any body returns 200
+test.fail('PUT /brands/:id without any body returns 400/422', async ({ request }) => {
   const brand = newBrand();
   const brandId = await createBrand(request, brand);
   const response = await request.put(`${BASE_URL}/brands/${brandId}`);
-  
+
   //clean
   await deleteBrand(request, brandId);
 
-  expect([400,422]).toContain(response.status());
+  expect([400, 422]).toContain(response.status());
+});
 
-})
+test('DELETE /brands/:id with an admin token removes the brand', async ({ request }) => {
+  const brand = newBrand();
+  const brandId = await createBrand(request, brand);
+
+  const token = await getToken(request, ADMIN);
+  const deleteResponse = await request.delete(`${BASE_URL}/brands/${brandId}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  expect(deleteResponse.status()).toBe(204);
+
+  const response = await request.get(`${BASE_URL}/brands/${brandId}`);
+  expect(response.status()).toBe(404);
+  const body = await response.json();
+  expect(body.message).toBe('Requested item not found');
+});
+
+test('cleanup: delete my leftover brands', async ({ request }) => {
+  // Find my brands with the search (it searches on name)
+  const response = await request.get(`${BASE_URL}/brands/search`, {
+    params: { q: 'Marie Brand' },
+  });
+  const brands = await response.json();
+
+  // Safety: only names that START with "Marie Brand"
+  const myBrands = brands.filter((b: { name: string }) => b.name.startsWith('Marie Brand'));
+  console.log(`Found ${myBrands.length} brands:`, myBrands);
+
+  for (const brand of myBrands) {
+    await deleteBrand(request, brand.id);
+  }
+});
