@@ -200,3 +200,49 @@ test('cleanup: delete my leftover brands', async ({ request }) => {
     await deleteBrand(request, brand.id);
   }
 });
+
+test('Lifecycle of a brand create, read, update, read again, delete, read gives 404', async ({
+  request,
+}) => {
+  const token = await getToken(request, ADMIN);
+  const brand = newBrand();
+  const updateBrand = newBrand();
+  let brandId: string;
+
+  await test.step('create', async () => {
+    brandId = await createBrand(request, brand);
+    expect(brandId).toEqual(expect.any(String));
+  });
+
+  await test.step('read', async () => {
+    const response = await request.get(`${BASE_URL}/brands/${brandId}`);
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toMatchObject({ id: brandId, ...brand });
+  });
+
+  await test.step('update', async () => {
+    const response = await request.put(`${BASE_URL}/brands/${brandId}`, {
+      data: updateBrand,
+    });
+    expect(response.status()).toBe(200);
+    expect((await response.json()).success).toBe(true);
+  });
+
+  await test.step('read again', async () => {
+    const response = await request.get(`${BASE_URL}/brands/${brandId}`);
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toMatchObject({ id: brandId, ...updateBrand });
+  });
+
+  await test.step('delete', async () => {
+    const response = await request.delete(`${BASE_URL}/brands/${brandId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(response.status()).toBe(204);
+  });
+
+  await test.step('read gives 404', async () => {
+    const response = await request.get(`${BASE_URL}/brands/${brandId}`);
+    expect(response.status()).toBe(404);
+  });
+});
