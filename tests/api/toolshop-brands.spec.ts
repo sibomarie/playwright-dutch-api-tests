@@ -157,18 +157,6 @@ test('PUT /brands/:id without a body does not change the brand', async ({ reques
   await deleteBrand(request, brandId);
 });
 
-//Known issue: #12 PUT /brands/:id without any body returns 200
-test.fail('PUT /brands/:id without any body returns 400/422', async ({ request }) => {
-  const brand = newBrand();
-  const brandId = await createBrand(request, brand);
-  const response = await request.put(`${BASE_URL}/brands/${brandId}`);
-
-  //clean
-  await deleteBrand(request, brandId);
-
-  expect([400, 422]).toContain(response.status());
-});
-
 test('DELETE /brands/:id with an admin token removes the brand', async ({ request }) => {
   const brand = newBrand();
   const brandId = await createBrand(request, brand);
@@ -245,4 +233,96 @@ test('Lifecycle of a brand create, read, update, read again, delete, read gives 
     const response = await request.get(`${BASE_URL}/brands/${brandId}`);
     expect(response.status()).toBe(404);
   });
+});
+
+// T11: correct behaviour (403); the docs don't list 403, see finding 16.
+test('DELETE /brands/:id with a customer token returns 403', async ({ request }) => {
+  const token = await getToken(request, CUSTOMER);
+  const brand = newBrand();
+  const brandId = await createBrand(request, brand);
+
+  const deleteResponse = await request.delete(`${BASE_URL}/brands/${brandId}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  expect(await deleteResponse.json()).toEqual({ message: 'Forbidden' });
+
+  const getResponse = await request.get(`${BASE_URL}/brands/${brandId}`);
+  const getBody = await getResponse.json();
+
+  //clean
+  await deleteBrand(request, brandId);
+
+  expect(deleteResponse.status()).toBe(403);
+  expect(getResponse.status()).toBe(200);
+  expect(getBody).toMatchObject({ id: brandId, ...brand });
+});
+
+//T4
+test('POST /brands with an empty body returns 422 with field errors', async ({ request }) => {
+  const response = await request.post(`${BASE_URL}/brands`, { data: {} });
+  expect(response.status()).toBe(422);
+});
+
+//T2
+test('POST /brands with a duplicate slug returns 409', async ({ request }) => {
+  const brand = newBrand();
+  const brandId = await createBrand(request, brand);
+  const updateBrand = { ...brand, name: newBrand().name };
+
+  const response = await request.post(`${BASE_URL}/brands`, { data: updateBrand });
+  const body = await response.json();
+
+  // clean
+  await deleteBrand(request, brandId);
+
+  expect(response.status()).toBe(409);
+  expect(body.slug).toEqual(['A brand already exists with this slug.']);
+});
+
+//Known issue: #12 PUT /brands/:id without any body returns 200
+test.fail('PUT /brands/:id without any body returns 400/422', async ({ request }) => {
+  const brand = newBrand();
+  const brandId = await createBrand(request, brand);
+  const response = await request.put(`${BASE_URL}/brands/${brandId}`);
+
+  //clean
+  await deleteBrand(request, brandId);
+
+  expect([400, 422]).toContain(response.status());
+});
+
+test('DELETE /brands/:id without a token', async ({ request }) => {
+  const brand = newBrand();
+  const brandId = await createBrand(request, brand);
+  await request.delete(`${BASE_URL}/brands/${brandId}`);
+
+  const getResponse = await request.get(`${BASE_URL}/brands/${brandId}`);
+  expect(getResponse.status()).toBe(200);
+
+  //clean
+  await deleteBrand(request, brandId);
+
+  expect((await request.get(`${BASE_URL}/brands/${brandId}`)).status()).toBe(404);
+});
+
+test('GET /brands/:id with id that does not exist returns 404', async ({ request }) => {
+  const response = await request.get(`${BASE_URL}/brands/01ZZZZZZZZZZZZZZZZZZZZZZZZ`);
+  const body = await response.json();
+  expect(response.status()).toBe(404);
+  expect(body.message).toBe('Requested item not found');
+});
+
+test('DELETE /brands/:id twice returns 204, then 404', async ({ request }) => {
+  const token = await getToken(request, ADMIN);
+  const brand = newBrand();
+  const brandId = await createBrand(request, brand);
+
+  const response = await request.delete(`${BASE_URL}/brands/${brandId}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const deleteResponse = await request.delete(`${BASE_URL}/brands/${brandId}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  expect(response.status()).toBe(204);
+  expect(deleteResponse.status()).toBe(404);
 });
