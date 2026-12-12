@@ -326,3 +326,37 @@ test('DELETE /brands/:id twice returns 204, then 404', async ({ request }) => {
   expect(response.status()).toBe(204);
   expect(deleteResponse.status()).toBe(404);
 });
+
+test('POST /brands with a name with 120 characters returns 201', async ({ request }) => {
+  const brand = newBrand();
+  const name120 = `Marie Brand ${Date.now()}`.padEnd(120, 'a');
+  const brand120 = { ...brand, name: name120 };
+  const response = await request.post(`${BASE_URL}/brands`, {
+    data: brand120,
+  });
+  const body = await response.json();
+
+  //clean
+  if (response.status() === 201) {
+    await deleteBrand(request, body.id);
+  }
+
+  expect(response.status()).toBe(201);
+  expect(body.name).toBe(name120);
+});
+
+test('POST /brands with a name longer than 120 characters returns 422', async ({ request }) => {
+  const brand = newBrand();
+  const name121 = `Marie Brand ${Date.now()}`.padEnd(121, 'a');
+  const brand121 = { ...brand, name: name121 };
+  const response = await request.post(`${BASE_URL}/brands`, {
+    data: brand121,
+  });
+
+  const body = await response.json();
+  if (response.status() === 201) {
+    await deleteBrand(request, body.id);
+  }
+  expect(response.status()).toBe(422);
+  expect(body.name).toEqual(['The name field must not be greater than 120 characters.']);
+});
