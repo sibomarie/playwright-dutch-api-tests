@@ -132,8 +132,7 @@ test('PUT /brands/:id with only a name returns 200', async ({ request }) => {
   const brand = newBrand();
   const brandId = await createBrand(request, brand);
   const updateBrand = newBrand();
-  const expectedBrand = { ...brand, name: updateBrand.name };
-
+ 
   const response = await request.put(`${BASE_URL}/brands/${brandId}`, {
     data: { name: updateBrand.name },
   });
@@ -173,7 +172,8 @@ test('DELETE /brands/:id with an admin token removes the brand', async ({ reques
   expect(body.message).toBe('Requested item not found');
 });
 
-test('cleanup: delete my leftover brands', async ({ request }) => {
+// eslint-disable-next-line playwright/expect-expect, playwright/no-skipped-test -- emergency cleanup tool, not a test; run by hand when brands are left over
+test.skip('cleanup: delete my leftover brands', async ({ request }) => {
   // Find my brands with the search (it searches on name)
   const response = await request.get(`${BASE_URL}/brands/search`, {
     params: { q: 'Marie Brand' },

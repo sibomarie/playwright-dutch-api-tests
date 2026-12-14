@@ -59,7 +59,7 @@ test('kenteken in lowercase is not found (exact match)', async ({ request }) => 
   const response = await request.get(RDW_URL, { params: { kenteken: kenteken.toLowerCase() } });
   expect(response.ok()).toBeTruthy();
   const body = await response.json();
-  expect(body.length).toEqual(0);
+  expect(body).toHaveLength(0);
 });
 
 //E6: loop. EVERY vehicle must follow the rule, not just the first one

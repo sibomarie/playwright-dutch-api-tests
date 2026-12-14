@@ -6,7 +6,10 @@
   "scripts": {
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:api": "playwright test tests/api --project=chromium"
+    "test:api": "playwright test tests/api --project=chromium",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
+
   },
   "repository": {
     "type": "git",
@@ -27,8 +30,13 @@
   },
   "homepage": "https://github.com/sibomarie/playwright-dutch-api-tests#readme",
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.11",
-    "prettier": "^3.10.1"
+    "eslint": "^10.17.0",
+    "eslint-plugin-playwright": "^2.12.2",
+    "prettier": "^3.10.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0"
   }
 }
