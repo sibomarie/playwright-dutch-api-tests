@@ -1,8 +1,9 @@
 import { APIRequestContext, expect, test } from '@playwright/test';
-const BASE_URL = 'https://api.practicesoftwaretesting.com';
+import { env } from '../../src/config/env';
 
-const ADMIN = { email: 'admin@practicesoftwaretesting.com', password: 'welcome01' };
-const CUSTOMER = { email: 'customer@practicesoftwaretesting.com', password: 'welcome01' };
+const BASE_URL = env.toolshop.baseUrl.replace(/\/$/,'');
+const ADMIN = env.toolshop.admin
+const CUSTOMER = env.toolshop.customer
 
 function newBrand() {
   const unique = Date.now();
@@ -77,12 +78,14 @@ test('GET /brands/search?q=... finds the brand that was created', async ({ reque
   const response = await request.get(`${BASE_URL}/brands/search`, {
     params: { q: brand.name },
   });
-  expect(response.status()).toBe(200);
+  
   const body = await response.json();
+    //clean
+  await deleteBrand(request, brandId);
+
+  expect(response.status()).toBe(200);
   expect(body).toContainEqual(expect.objectContaining({ id: brandId }));
 
-  //clean
-  await deleteBrand(request, brandId);
 });
 
 test('PUT /brands/:id updates name and slug', async ({ request }) => {
