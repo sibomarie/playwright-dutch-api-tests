@@ -1,7 +1,8 @@
 import { APIRequestContext, expect, test } from '@playwright/test';
+import { Booking, CreateBookingResponse } from '../../src/types/booking';
 
 const BASE_URL = 'https://restful-booker.herokuapp.com';
-const NEW_BOOKING = {
+const NEW_BOOKING: Booking = {
   firstname: 'Marie',
   lastname: 'Tester',
   totalprice: 150,
@@ -24,7 +25,7 @@ async function createBooking(request: APIRequestContext): Promise<number> {
     headers: { Accept: 'application/json' },
   });
   expect(response.ok()).toBeTruthy();
-  const body = await response.json();
+  const body: CreateBookingResponse = await response.json();
   return body.bookingid;
 }
 
@@ -57,7 +58,7 @@ test('POST /booking creates a booking with the data that was sent', async ({ req
     headers: { Accept: 'application/json' },
   });
   expect(response.ok()).toBeTruthy();
-  const body = await response.json();
+  const body: CreateBookingResponse = await response.json();
   expect(body.bookingid).toEqual(expect.any(Number));
   expect(body.booking).toEqual(NEW_BOOKING);
 });

@@ -1,11 +1,12 @@
 import { APIRequestContext, expect, test } from '@playwright/test';
 import { env } from '../../src/config/env';
+import { Brand, BrandResponse, UpdateResponse } from '../../src/types/brand';
 
-const BASE_URL = env.toolshop.baseUrl.replace(/\/$/,'');
-const ADMIN = env.toolshop.admin
-const CUSTOMER = env.toolshop.customer
+const BASE_URL = env.toolshop.baseUrl.replace(/\/$/, '');
+const ADMIN = env.toolshop.admin;
+const CUSTOMER = env.toolshop.customer;
 
-function newBrand() {
+function newBrand(): Brand {
   const unique = Date.now();
   return { name: `Marie Brand ${unique}`, slug: `marie-brand-${unique}` };
 }
@@ -24,10 +25,7 @@ async function getToken(
 // Helper 2: create a brand and return its id.
 // NEW: the id is a string here, not a number.
 
-async function createBrand(
-  request: APIRequestContext,
-  brand: { name: string; slug: string },
-): Promise<string> {
+async function createBrand(request: APIRequestContext, brand: Brand): Promise<string> {
   const response = await request.post(`${BASE_URL}/brands`, { data: brand });
   expect(response.status()).toBe(201);
   const body = await response.json();
@@ -48,9 +46,9 @@ test('POST /brands creates a brand and returns 201', async ({ request }) => {
   const response = await request.post(`${BASE_URL}/brands`, { data: brand });
   expect(response.status()).toBe(201);
 
-  const body = await response.json();
+  const body: BrandResponse = await response.json();
   expect(body.id).toEqual(expect.any(String));
-  expect(body).toMatchObject(brand);
+  expect(body).toMatchObject({ ...brand });
 
   // Cleanup: we created it, so we delete it
   await deleteBrand(request, body.id);
@@ -78,14 +76,13 @@ test('GET /brands/search?q=... finds the brand that was created', async ({ reque
   const response = await request.get(`${BASE_URL}/brands/search`, {
     params: { q: brand.name },
   });
-  
+
   const body = await response.json();
-    //clean
+  //clean
   await deleteBrand(request, brandId);
 
   expect(response.status()).toBe(200);
   expect(body).toContainEqual(expect.objectContaining({ id: brandId }));
-
 });
 
 test('PUT /brands/:id updates name and slug', async ({ request }) => {
@@ -97,16 +94,17 @@ test('PUT /brands/:id updates name and slug', async ({ request }) => {
     data: updateBrand,
   });
   expect(response.status()).toBe(200);
-  const body = await response.json();
+  const body: UpdateResponse = await response.json();
   expect(body.success).toBe(true);
 
   const afterUpdateResponse = await request.get(`${BASE_URL}/brands/${brandId}`);
-  expect(afterUpdateResponse.status()).toBe(200);
-  const afterUpdateBody = await afterUpdateResponse.json();
-  expect(afterUpdateBody).toMatchObject({ id: brandId, ...updateBrand });
+  const afterUpdateBody: UpdateResponse = await afterUpdateResponse.json();
 
-  //clean
+  // clean
   await deleteBrand(request, brandId);
+
+  expect(afterUpdateResponse.status()).toBe(200);
+  expect(afterUpdateBody).toMatchObject({ id: brandId, ...updateBrand });
 });
 
 test('PATCH /brands/:id changes only the name', async ({ request }) => {
@@ -119,30 +117,32 @@ test('PATCH /brands/:id changes only the name', async ({ request }) => {
     data: { name: updateBrand.name },
   });
   expect(response.status()).toBe(200);
-  const body = await response.json();
+  const body: UpdateResponse = await response.json();
   expect(body.success).toBe(true);
 
   const afterUpdateResponse = await request.get(`${BASE_URL}/brands/${brandId}`);
-  expect(afterUpdateResponse.status()).toBe(200);
   const afterUpdateBody = await afterUpdateResponse.json();
-  expect(afterUpdateBody).toMatchObject({ id: brandId, ...expectedBrand });
 
-  //clean
+  // clean
   await deleteBrand(request, brandId);
+
+  expect(afterUpdateResponse.status()).toBe(200);
+  expect(afterUpdateBody).toMatchObject({ id: brandId, ...expectedBrand });
 });
 
 test('PUT /brands/:id with only a name returns 200', async ({ request }) => {
   const brand = newBrand();
   const brandId = await createBrand(request, brand);
   const updateBrand = newBrand();
- 
+
   const response = await request.put(`${BASE_URL}/brands/${brandId}`, {
     data: { name: updateBrand.name },
   });
-  expect(response.status()).toBe(200);
 
-  //clean
+  // clean
   await deleteBrand(request, brandId);
+
+  expect(response.status()).toBe(200);
 });
 
 test('PUT /brands/:id without a body does not change the brand', async ({ request }) => {
@@ -153,10 +153,11 @@ test('PUT /brands/:id without a body does not change the brand', async ({ reques
 
   const getResponse = await request.get(`${BASE_URL}/brands/${brandId}`);
   const body = await getResponse.json();
-  expect(body).toMatchObject({ id: brandId, ...brand });
 
-  //clean
+  // clean
   await deleteBrand(request, brandId);
+
+  expect(body).toMatchObject({ id: brandId, ...brand });
 });
 
 test('DELETE /brands/:id with an admin token removes the brand', async ({ request }) => {
@@ -170,8 +171,9 @@ test('DELETE /brands/:id with an admin token removes the brand', async ({ reques
   expect(deleteResponse.status()).toBe(204);
 
   const response = await request.get(`${BASE_URL}/brands/${brandId}`);
-  expect(response.status()).toBe(404);
   const body = await response.json();
+
+  expect(response.status()).toBe(404);
   expect(body.message).toBe('Requested item not found');
 });
 
