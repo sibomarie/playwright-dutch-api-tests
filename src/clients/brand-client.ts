@@ -9,11 +9,11 @@ export class BrandClient {
   }
 
   list(): Promise<APIResponse> {
-    return this.request.get(brands);
+    return this.request.get('brands');
   }
 
   search(name: string): Promise<APIResponse> {
-    return this.request.get('brands/search?', { params: { q: name } });
+    return this.request.get('brands/search', { params: { q: name } });
   }
 
   get(id: string): Promise<APIResponse> {

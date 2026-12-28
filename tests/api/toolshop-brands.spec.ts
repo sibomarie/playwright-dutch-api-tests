@@ -186,7 +186,7 @@ test.skip('cleanup: delete my leftover brands', async ({ request }) => {
   }
 });
 
-test('Lifecycle of a brand create, read, update, read again, delete, read gives 404', async ({
+test('lifecycle of a brand create, read, update, read again, delete, read gives 404', async ({
   brandApi,
   adminToken,
 }) => {
@@ -270,13 +270,13 @@ test('POST /brands with an empty body returns 422 with field errors', async ({
 });
 
 //T2
-test('POST /brands with a duplicate slug returns 409', async ({ brandApi, brandsToDelete }) => {
-  const brand = buildBrand();
-  await brandApi.create(brand);
-  const updateBrand = { ...brand, name: newBrand().name };
-
-  //const response = await request.post(`${BASE_URL}/brands`, { data: updateBrand });
-  const response = await brandApi.createRaw(updateBrand);
+test('POST /brands with a duplicate slug returns 409', async ({
+  brandApi,
+  createdBrand,
+  brandsToDelete,
+}) => {
+  const duplicate = buildBrand({ slug: createdBrand.data.slug });
+  const response = await brandApi.createRaw(duplicate);
   const body = await response.json();
 
   brandsToDelete.push(body.id);
@@ -297,7 +297,7 @@ test.fail('PUT /brands/:id without any body returns 400/422', async ({ request }
   expect([400, 422]).toContain(response.status());
 });
 
-test('DELETE /brands/:id without a token', async ({ request }) => {
+test('DELETE /brands/:id without a token returns 401', async ({ request }) => {
   const brand = newBrand();
   const brandId = await createBrand(request, brand);
   await request.delete(`${BASE_URL}/brands/${brandId}`);

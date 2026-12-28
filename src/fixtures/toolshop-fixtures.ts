@@ -1,7 +1,7 @@
 import { test as base } from '@playwright/test';
 import { BrandClient } from '../clients/brand-client';
 import { env } from '../config/env';
-import { buildBrand } from '../data/brand-factory.ts';
+import { buildBrand } from '../data/brand-factory';
 import { Brand, BrandResponse } from '../types/brand';
 
 type ToolshopFixture = {
