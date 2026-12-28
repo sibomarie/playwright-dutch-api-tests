@@ -1,5 +1,7 @@
-import { APIRequestContext, expect, test } from '@playwright/test';
+import { APIRequestContext } from '@playwright/test';
 import { env } from '../../src/config/env';
+import { buildBrand } from '../../src/data/brand-factory';
+import { expect, test } from '../../src/fixtures/api-fixtures';
 import { Brand, BrandResponse, UpdateResponse } from '../../src/types/brand';
 
 const BASE_URL = env.toolshop.baseUrl.replace(/\/$/, '');
@@ -41,32 +43,22 @@ async function deleteBrand(request: APIRequestContext, brandId: string): Promise
   expect(response.status()).toBe(204);
 }
 
-test('POST /brands creates a brand and returns 201', async ({ request }) => {
-  const brand = newBrand();
-  const response = await request.post(`${BASE_URL}/brands`, { data: brand });
+test('POST /brands creates a brand and returns 201', async ({ brandApi, brandsToDelete }) => {
+  const brand = buildBrand();
+  const response = await brandApi.create(brand);
   expect(response.status()).toBe(201);
 
   const body: BrandResponse = await response.json();
   expect(body.id).toEqual(expect.any(String));
   expect(body).toMatchObject({ ...brand });
 
-  // Cleanup: we created it, so we delete it
-  await deleteBrand(request, body.id);
+  brandsToDelete.push(body.id);
 });
 
-test('GET /brands/{brandId} returns brand that was created', async ({ request }) => {
-  const brand = newBrand();
-  const brandId = await createBrand(request, brand);
-
-  const response = await request.get(`${BASE_URL}/brands/${brandId}`);
-
+test('GET /brands/{brandId} returns brand that was created', async ({ brandApi, createdBrand }) => {
+  const response = await brandApi.get(createdBrand.id);
   expect(response.status()).toBe(200);
-  const body = await response.json();
-  const brand_id = body.id;
-  expect(body).toMatchObject({ id: brand_id, ...brand });
-
-  //clean
-  await deleteBrand(request, brandId);
+  expect(await response.json()).toMatchObject({ id: createdBrand.id, ...createdBrand.data });
 });
 
 test('GET /brands/search?q=... finds the brand that was created', async ({ request }) => {
@@ -195,47 +187,45 @@ test.skip('cleanup: delete my leftover brands', async ({ request }) => {
 });
 
 test('Lifecycle of a brand create, read, update, read again, delete, read gives 404', async ({
-  request,
+  brandApi,
+  adminToken,
 }) => {
-  const token = await getToken(request, ADMIN);
-  const brand = newBrand();
-  const updateBrand = newBrand();
+  const brand = buildBrand();
+  const updateBrand = buildBrand();
   let brandId: string;
 
   await test.step('create', async () => {
-    brandId = await createBrand(request, brand);
-    expect(brandId).toEqual(expect.any(String));
+    const response = await brandApi.create(brand);
+    expect(response.status()).toBe(201);
+    const body: BrandResponse = await response.json();
+    brandId = body.id;
   });
 
   await test.step('read', async () => {
-    const response = await request.get(`${BASE_URL}/brands/${brandId}`);
+    const response = await brandApi.get(brandId);
     expect(response.status()).toBe(200);
     expect(await response.json()).toMatchObject({ id: brandId, ...brand });
   });
 
   await test.step('update', async () => {
-    const response = await request.put(`${BASE_URL}/brands/${brandId}`, {
-      data: updateBrand,
-    });
+    const response = await brandApi.update(brandId, updateBrand);
     expect(response.status()).toBe(200);
     expect((await response.json()).success).toBe(true);
   });
 
   await test.step('read again', async () => {
-    const response = await request.get(`${BASE_URL}/brands/${brandId}`);
+    const response = await brandApi.get(brandId);
     expect(response.status()).toBe(200);
     expect(await response.json()).toMatchObject({ id: brandId, ...updateBrand });
   });
 
   await test.step('delete', async () => {
-    const response = await request.delete(`${BASE_URL}/brands/${brandId}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const response = await brandApi.delete(brandId, adminToken);
     expect(response.status()).toBe(204);
   });
 
   await test.step('read gives 404', async () => {
-    const response = await request.get(`${BASE_URL}/brands/${brandId}`);
+    const response = await brandApi.get(brandId);
     expect(response.status()).toBe(404);
   });
 });
@@ -263,22 +253,33 @@ test('DELETE /brands/:id with a customer token returns 403', async ({ request })
 });
 
 //T4
-test('POST /brands with an empty body returns 422 with field errors', async ({ request }) => {
-  const response = await request.post(`${BASE_URL}/brands`, { data: {} });
+test('POST /brands with an empty body returns 422 with field errors', async ({
+  brandApi,
+  brandsToDelete,
+}) => {
+  const response = await brandApi.createRaw({});
+  const body = await response.json();
+
+  brandsToDelete.push(body.id);
+
   expect(response.status()).toBe(422);
+  expect(body).toEqual({
+    name: ['The name field is required.'],
+    slug: ['The slug field is required.'],
+  });
 });
 
 //T2
-test('POST /brands with a duplicate slug returns 409', async ({ request }) => {
-  const brand = newBrand();
-  const brandId = await createBrand(request, brand);
+test('POST /brands with a duplicate slug returns 409', async ({ brandApi, brandsToDelete }) => {
+  const brand = buildBrand();
+  await brandApi.create(brand);
   const updateBrand = { ...brand, name: newBrand().name };
 
-  const response = await request.post(`${BASE_URL}/brands`, { data: updateBrand });
+  //const response = await request.post(`${BASE_URL}/brands`, { data: updateBrand });
+  const response = await brandApi.createRaw(updateBrand);
   const body = await response.json();
 
-  // clean
-  await deleteBrand(request, brandId);
+  brandsToDelete.push(body.id);
 
   expect(response.status()).toBe(409);
   expect(body.slug).toEqual(['A brand already exists with this slug.']);
@@ -332,36 +333,32 @@ test('DELETE /brands/:id twice returns 204, then 404', async ({ request }) => {
   expect(deleteResponse.status()).toBe(404);
 });
 
-test('POST /brands with a name with 120 characters returns 201', async ({ request }) => {
-  const brand = newBrand();
+test('POST /brands with a name with 120 characters returns 201', async ({
+  brandApi,
+  brandsToDelete,
+}) => {
   const name120 = `Marie Brand ${Date.now()}`.padEnd(120, 'a');
-  const brand120 = { ...brand, name: name120 };
-  const response = await request.post(`${BASE_URL}/brands`, {
-    data: brand120,
-  });
+  const brand = buildBrand({ name: name120 });
+
+  const response = await brandApi.create(brand);
   const body = await response.json();
 
-  //clean
-  if (response.status() === 201) {
-    await deleteBrand(request, body.id);
-  }
-
+  brandsToDelete.push(body.id);
   expect(response.status()).toBe(201);
-  expect(body.name).toBe(name120);
+  expect(body.name).toBe(brand.name);
 });
 
-test('POST /brands with a name longer than 120 characters returns 422', async ({ request }) => {
-  const brand = newBrand();
+test('POST /brands with a name longer than 120 characters returns 422', async ({
+  brandApi,
+  brandsToDelete,
+}) => {
   const name121 = `Marie Brand ${Date.now()}`.padEnd(121, 'a');
-  const brand121 = { ...brand, name: name121 };
-  const response = await request.post(`${BASE_URL}/brands`, {
-    data: brand121,
-  });
-
+  const brand = buildBrand({ name: name121 });
+  const response = await brandApi.create(brand);
   const body = await response.json();
-  if (response.status() === 201) {
-    await deleteBrand(request, body.id);
-  }
+
+  brandsToDelete.push(body.id);
+
   expect(response.status()).toBe(422);
   expect(body.name).toEqual(['The name field must not be greater than 120 characters.']);
 });

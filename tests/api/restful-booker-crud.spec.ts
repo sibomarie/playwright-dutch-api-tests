@@ -1,5 +1,8 @@
-import { APIRequestContext, expect, test } from '@playwright/test';
-import { Booking, CreateBookingResponse } from '../../src/types/booking';
+import { APIRequestContext } from '@playwright/test';
+import { CreateBookingResponse } from '../../src/types/booking';
+import { test, expect } from '../../src/fixtures/api-fixtures';
+import { buildBooking } from '../../src/data/booking-factory';
+import { Booking } from '../../src/types/booking';
 
 const BASE_URL = 'https://restful-booker.herokuapp.com';
 const NEW_BOOKING: Booking = {
@@ -290,34 +293,33 @@ test.fail('GET /booking/:id accepts the Accept header in any letter case', async
   expect(response.status()).toEqual(200);
 });
 
-test('booking lifecycle: create, read, update, delete', async ({ request }) => {
-  const token = await getToken(request);
+test('booking lifecycle: create, read, update, delete', async ({ bookingApi, token }) => {
+  const booking = buildBooking();
+  const updatedbooking = { ...booking, firstname: 'updated' };
   let bookingId: number;
 
   await test.step('create', async () => {
-    bookingId = await createBooking(request);
+    const response = await bookingApi.create(booking);
+    expect(response.status()).toBe(200);
+    const body: CreateBookingResponse = await response.json();
+    bookingId = body.bookingid;
     expect(bookingId).toEqual(expect.any(Number));
   });
 
   await test.step('read', async () => {
-    const response = await request.get(`${BASE_URL}/booking/${bookingId}`);
-    expect(response.ok()).toBeTruthy();
+    const response = await bookingApi.get(bookingId);
+    expect(response.status()).toBe(200);
   });
 
   await test.step('update', async () => {
-    const response = await request.patch(`${BASE_URL}/booking/${bookingId}`, {
-      data: { firstname: 'Updated' },
-      headers: { Accept: 'application/json', Cookie: `token=${token}` },
-    });
-    expect(response.ok()).toBeTruthy();
-    expect((await response.json()).firstname).toBe('Updated');
+    const response = await bookingApi.update(bookingId, updatedbooking, token);
+    expect(response.status()).toBe(200);
+    expect((await response.json()).firstname).toBe('updated');
   });
 
   await test.step('delete', async () => {
-    await request.delete(`${BASE_URL}/booking/${bookingId}`, {
-      headers: { Cookie: `token=${token}` },
-    });
-    const response = await request.get(`${BASE_URL}/booking/${bookingId}`);
+    await bookingApi.delete(bookingId, token);
+    const response = await bookingApi.get(bookingId);
     expect(response.status()).toBe(404);
   });
 });
