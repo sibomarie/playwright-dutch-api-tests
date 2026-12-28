@@ -4,7 +4,7 @@ import { Booking } from '../types/booking';
 export class BookingClient {
   constructor(private readonly request: APIRequestContext) {}
 
-  createToken(username: string, password: APIRequestContext) {
+  createToken(username: string, password: string): Promise<APIResponse> {
     return this.request.post('auth', { data: { username, password } });
   }
 
@@ -25,19 +25,19 @@ export class BookingClient {
   }
 
   update(id: number, booking: Booking, token?: string): Promise<APIResponse> {
-    return this.request.put('booking/${id}', { data: booking, headers: this.auth(token) });
+    return this.request.put(`booking/${id}`, { data: booking, headers: this.auth(token) });
   }
 
   patch(id: number, changes: Partial<Booking>, token?: string): Promise<APIResponse> {
-    return this.request.patch('booking/${id}', { data: changes, headers: this.auth(token) });
+    return this.request.patch(`booking/${id}`, { data: changes, headers: this.auth(token) });
   }
 
   delete(id: number | string, token?: string): Promise<APIResponse> {
-    return this.request.delete('booking/${id}', { headers: this.auth(token) });
+    return this.request.delete(`booking/${id}`, { headers: this.auth(token) });
   }
 
   //token? =optional. No token -> no Cookie (for tests E2 and E4).
   private auth(token?: string): Record<string, string> {
-    return token ? { Cookie: 'token=${token}' } : {};
+    return token ? { Cookie: `token=${token}` } : {};
   }
 }
