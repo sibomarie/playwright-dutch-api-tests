@@ -279,7 +279,7 @@ test.fail('POST /booking with an empty body {} returns 400', async ({ request })
 });
 
 //E11 GET /booking/akl (text instead of an id) returns 404
-test('GET /booking/akl (text instead of an id)	returns 404', async ({ request }) => {
+test('GET /booking/akl(text instead of an id)	returns 404', async ({ request }) => {
   const response = await request.get(`${BASE_URL}/booking/akl`);
   expect(response.status()).toEqual(404);
 });
